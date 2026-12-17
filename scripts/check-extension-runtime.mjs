@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');const profile=await mkdtemp(join(tmpdir(),'applyflow-extension-'));let context;
+try{
+ context=await chromium.launchPersistentContext(profile,{executablePath:process.env.CHROMIUM_TEST_EXECUTABLE,headless:true,args:['--disable-extensions-except='+resolve('extension'),'--load-extension='+resolve('extension')]});
+ const manager=await context.newPage();await manager.goto('chrome://extensions');const card=manager.locator('extensions-item').filter({hasText:'Applyflow'});await card.waitFor({timeout:15000});const id=await card.getAttribute('id');assert(id&&/^[a-p]{32}$/.test(id));
+ const popup=await context.newPage();const errors=[];popup.on('pageerror',e=>errors.push(e.message));await popup.goto(`chrome-extension://${id}/popup.html`);await popup.getByText('Offline answer pack',{exact:true}).click();const file=join(profile,'pack.json');await writeFile(file,JSON.stringify({version:2,profile:{name:'Extension QA',email:'qa@example.test'},answers:[],application:{company:'Example',title:'Engineer',url:'https://example.test/jobs/1',snapshotId:'fixture'}}));await popup.locator('#packFile').setInputFiles(file);await popup.getByRole('status').filter({hasText:'Answer pack saved'}).waitFor();assert((await popup.locator('#identity').textContent()).includes('Example — Engineer'));const saved=await popup.evaluate(()=>chrome.storage.local.get('pack'));assert.equal(saved.pack.profile.name,'Extension QA');await popup.locator('#clear').click();await popup.getByRole('status').filter({hasText:'Profile and attachment cleared'}).waitFor();assert.equal((await popup.evaluate(()=>chrome.storage.local.get('pack'))).pack,undefined);assert.deepEqual(errors,[]);console.log(JSON.stringify({ok:true,checks:['real unpacked extension loads','popup module executes','pack import','Chrome storage persistence','selected application identity','clear local data']}));
+}finally{await context?.close();await rm(profile,{recursive:true,force:true})}

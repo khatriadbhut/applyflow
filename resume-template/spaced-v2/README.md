@@ -1,0 +1,1 @@
+User asked 2026-11-19 for 'same style, a little better spacing', pointing to a reference resume. Computer Modern (lmodern), small-caps name, 13mm side margins, itemsep 2.2pt, section spacing 9/5pt. Body 10–10.5pt; one page. pdftitle generic (old layout had a stale 'SerpApi' title).

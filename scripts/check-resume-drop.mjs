@@ -1,0 +1,68 @@
+import { mkdir } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1080 }, acceptDownloads: true });
+const page = await context.newPage();
+const errors = [];
+page.on('pageerror', e => errors.push(e.message));
+await mkdir('tmp/qa', { recursive: true });
+const names = () => page.locator('.rs-placed-project').evaluateAll(nodes => nodes.map(n => n.dataset.resumeProject));
+try {
+  await page.goto((process.env.APPLYFLOW_TEST_URL || 'http://127.0.0.1:5178')+'/#resume');
+  await page.getByRole('heading', { name: 'Resume studio', exact: true }).waitFor();
+  await page.locator('.rs-project-card').first().waitFor();
+  const initial = await names();
+  const card = page.locator('.rs-project-card:not(.included)').first();
+  const added = await card.getAttribute('data-project-name');
+  await card.dragTo(page.locator('#resume-paper'), { targetPosition: { x: 100, y: 45 } });
+  assert.deepEqual(await names(), [...initial, added], 'Dropping onto the actual page adds the project');
+  await page.locator('.rs-project-card').filter({ hasText: added.split(' — ')[0] }).first().dragTo(page.locator('#resume-paper'), { targetPosition: { x: 100, y: 45 } });
+  assert.equal((await names()).length, initial.length + 1, 'Repeated drops never duplicate projects');
+  const nextCard = page.locator('.rs-project-card:not(.included)').first();
+  const inserted = await nextCard.getAttribute('data-project-name');
+  await nextCard.dragTo(page.locator('.rs-placed-project').first(), { targetPosition: { x: 50, y: 3 } });
+  assert.equal((await names())[0], inserted, 'Drop between projects determines insertion position');
+  await page.locator('.rs-placed-project').last().dragTo(page.locator('.rs-placed-project').first(), { targetPosition: { x: 60, y: 3 } });
+  assert.equal((await names())[0], added, 'Projects already on the page can be moved');
+  const placed = page.locator('.rs-placed-project').first();
+  await placed.hover();
+  await placed.getByRole('button', { name: 'Remove ' + added + ' from resume', exact: true }).click();
+  assert(!(await names()).includes(added));
+  await page.getByRole('button', { name: 'Undo last resume change' }).click();
+  assert.equal((await names())[0], added, 'Undo restores removed content and order');
+  // Return to the initial page before testing the independent layout controls.
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Undo last resume change' }).click();
+  assert.deepEqual(await names(), initial);
+  await page.getByRole('button', { name: 'Layout', exact: true }).click();
+  await page.getByLabel('Resume format').selectOption('modern');
+  assert(await page.locator('#resume-paper').evaluate(n => n.classList.contains('modern')));
+  const sections = await page.locator('#resume-paper section h3').allTextContents();
+  await page.locator('.drag-row').nth(2).dragTo(page.locator('.drag-row').first());
+  assert.notDeepEqual(await page.locator('#resume-paper section h3').allTextContents(), sections);
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Undo last resume change' }).click();
+  await page.getByRole('button', { name: 'Undo last resume change' }).click();
+  await page.getByRole('button', { name: 'Tailor to JD', exact: true }).click();
+  await page.getByLabel('Job description', { exact: true }).fill('Build Python machine learning pipelines and evaluate deep learning models.');
+  await page.getByRole('button', { name: 'Match projects', exact: true }).click();
+  await page.getByRole('button', { name: 'Use these projects & bullets', exact: true }).click();
+  assert.equal((await names()).length, 3);
+  await page.getByRole('button', { name: 'Undo last resume change' }).click();
+  await page.screenshot({ path: 'tmp/qa/minimal-resume-studio.png', fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Mobile has no horizontal overflow');
+  const mobileCard = page.locator('.rs-project-card:not(.included)').first();
+  const mobileAdded = await mobileCard.getAttribute('data-project-name');
+  await mobileCard.getByRole('button').click();
+  assert((await names()).includes(mobileAdded), 'Touch users can add with the plus button');
+  await page.getByRole('button', { name: 'Undo last resume change' }).click();
+  await page.screenshot({ path: 'tmp/qa/minimal-resume-mobile.png', fullPage: true });
+  assert.deepEqual(errors, [], 'No browser runtime errors');
+  console.log(JSON.stringify({ ok: true, checks: ['drop project onto resume', 'insert at drop position', 'move on page', 'deduplicate', 'remove and undo', 'section reorder', 'JD matching', 'touch fallback', 'mobile overflow'], screenshots: 'tmp/qa/minimal-*.png' }));
+} catch (error) {
+  await page.screenshot({ path: 'tmp/qa/minimal-failure.png', fullPage: true }).catch(() => {});
+  throw error;
+} finally {
+  await browser.close();
+}

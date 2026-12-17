@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Applyflow \u2014 Application Assistant",
+  "version": "0.4.0",
+  "description": "Fill application forms using your own profile, tailored resume, and saved answers.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Fill with Applyflow"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "optional_host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "https://localhost/*",
+    "https://127.0.0.1/*",
+    "https://*/*"
+  ]
+}

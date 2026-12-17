@@ -1,0 +1,5 @@
+export type Entry = { name:string; period:string; bullets:string[]; url?:string; skills?:string[]; id?:string };
+export type Profile = { name:string; email:string; phone:string; headline:string; summary:string; location:string; github:string; linkedin:string; website:string; education:string; skills:string[]; experience:Entry[]; projects:Entry[]; achievements:string[]; leadership:string[]; source:string };
+export type Job = { id:string; title:string; company:string; description:string; url:string; location:string; source:string; status:string; contactEmail:string; contactName?:string; notes?:string; deadline?:string; followUp?:string; createdAt:string; updatedAt:string; applicationRoute?:{method:string;target:string;blocker?:string}; artifact?:any; needsReview?:boolean };
+export type Company = { id:string; name:string; website:string; sector:string; stage:string; location:string; funding:string; careers:string; source:string };
+export const blankProfile:Profile = {name:'',email:'',phone:'',headline:'',summary:'',location:'',github:'',linkedin:'',website:'',education:'',skills:[],experience:[],projects:[],achievements:[],leadership:[],source:'Your profile'};

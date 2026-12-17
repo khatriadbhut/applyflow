@@ -1,0 +1,46 @@
+[
+  {
+    "id": "data-pipeline",
+    "name": "Data Pipeline",
+    "summary": "Loads public data into a reporting database.",
+    "stack": [
+      "Python",
+      "SQL",
+      "PostgreSQL"
+    ],
+    "source": "sample",
+    "url": "https://github.com/example/data-pipeline",
+    "resumeEligible": true,
+    "verificationNotes": "Sample entry.",
+    "category": "Personal project"
+  },
+  {
+    "id": "web-app",
+    "name": "Web App",
+    "summary": "Event planning app with login and calendar.",
+    "stack": [
+      "React",
+      "Node.js",
+      "PostgreSQL"
+    ],
+    "source": "sample",
+    "url": "https://github.com/example/web-app",
+    "resumeEligible": true,
+    "verificationNotes": "Sample entry.",
+    "category": "Personal project"
+  },
+  {
+    "id": "chat-assistant",
+    "name": "Chat Assistant",
+    "summary": "Answers questions over documents with retrieval and an LLM.",
+    "stack": [
+      "Python",
+      "LLM"
+    ],
+    "source": "sample",
+    "url": "",
+    "resumeEligible": true,
+    "verificationNotes": "Sample entry.",
+    "category": "Personal project"
+  }
+]
