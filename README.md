@@ -1,93 +1,161 @@
-# Applyflow
+<div align="center">
 
-A job-application workspace. The app combines a project library, JD-based resume selection, a drag-and-drop LaTeX builder, an application timeline, and a Chrome form-filling extension.
+# applyflow
 
-The main screen is a **desk with one universal intake**. Drop/paste an application link, job text, resume or contacts CSV. Saved background is reused. Links prepare a resume/email directly; CSVs get one compact review before batch preparation. Search and drag source modules onto the desk, move them, and connect or disconnect their arrows. Tracker, replies, the form assistant and the drag/drop resume studio remain available. [Design research](docs/DESIGN_RESEARCH_2026.md) covers 20 GitHub repositories, original critiques of generic AI design and the user's Design Lab; [implementation notes](docs/UI_DESIGN.md) record the actual flow and limits.
+**One desk for a job search: drop in a link, get a resume that fits the role, an email, and a form that fills itself.**
 
-## Run locally
+Every line on the resume comes from facts you have already confirmed. A local model can suggest rewrites, but each one shows its source and nothing is sent or submitted without you.
 
-Requirements: Node 22.13+, Python 3 (extension packaging), Tectonic and Poppler (PDF compilation).
+[![Node](https://img.shields.io/badge/node-%E2%89%A522.13-brightgreen.svg)](https://nodejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-React-3178c6.svg)](package.json)
+[![Runtime](https://img.shields.io/badge/runs%20on-Cloudflare%20Workers%20%2B%20D1-f38020.svg)](#how-it-works)
+[![LLM](https://img.shields.io/badge/LLM-optional%2C%20local%20(Ollama)-8957e5.svg)](#tailoring-without-making-things-up)
+[![Tests](https://img.shields.io/badge/tests-node%20--test-lightgrey.svg)](#tests)
+
+[The desk](#the-desk) · [Tailoring](#tailoring-without-making-things-up) · [Form assistant](#form-assistant) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Rules](#rules-and-decisions)
+
+</div>
+
+<br>
+
+<p align="center">
+  <img src="docs/images/desk.png" alt="The Applyflow desk: a Background card holding the candidate's profile and projects, wired into one Input card that accepts a link, job text, resume or CSV, with Connectors, files and mail in a dock below" width="100%">
+</p>
+
+<p align="center">
+  <sub>The desk. Your background is added once; everything else goes into the one input. Screens in this README use a made-up sample profile.</sub>
+</p>
+
+---
+
+## The desk
+
+Paste a job link, a job description, your old resume or a CSV of roles and contacts. Applyflow works out what it is and does the next sensible thing: a link prepares an application, a resume fills your background, a CSV becomes a batch to review. Sources such as company job boards, mail and chat exports sit on the desk as cards you can move and wire together.
+
+<table>
+<tr>
+  <td width="60%"><img src="docs/images/tailored-application.png" alt="A prepared application: tailored resume saved with three selected projects, matched skills, and an editable email draft"></td>
+  <td valign="top">
+    <strong>One click from job to application</strong><br><br>
+    <strong>Prepare application</strong> ranks your projects against the job description, picks the ones that fit, builds the resume and drafts a short email that names a relevant project.<br><br>
+    Skills the job asks for that you have are shown; skills you don't have stay listed as missing instead of being added. Every prepared resume is frozen as a version, so later profile edits never rewrite what you already sent.
+  </td>
+</tr>
+<tr>
+  <td width="60%"><img src="docs/images/resume-studio.png" alt="Resume studio: projects list on the left, a live one-page resume on the right"></td>
+  <td valign="top">
+    <strong>Resume studio</strong><br><br>
+    Drag projects onto the page, reorder sections, click any text to edit, undo anything. <strong>Tailor to JD</strong> re-ranks for a role; <strong>Layout</strong> switches between two single-column formats.<br><br>
+    Export compiles real LaTeX and checks the PDF: the actual page count, selectable text and a SHA-256 of the file. It tries 10, 9.5 and 9 pt and refuses a second page rather than squeezing margins.
+  </td>
+</tr>
+<tr>
+  <td width="60%"><img src="docs/images/tracker.png" alt="Application tracker listing six sample roles with statuses Applied, Interviewing, Prepared, Saved, Assessment and Rejected"></td>
+  <td valign="top">
+    <strong>Tracker and replies</strong><br><br>
+    A list or board of every role, from <em>Saved</em> through <em>Applied</em>, <em>Interviewing</em> and <em>Offer</em>, with deadlines, follow-ups, the original job description and a timeline of what happened.<br><br>
+    Replies come in from Gmail or a pasted email and wait for review before they change a status. Preparing or filling a form never marks anything as applied; only a real confirmation does.
+  </td>
+</tr>
+</table>
+
+### Finding roles
+
+- **Company job boards:** follows Greenhouse, Lever and Ashby boards directly, shows each feed's health and handles closed listings carefully.
+- **Leads inbox:** imports job posts from WhatsApp, Telegram, email, CSV, JSON or JobSpy exports, removes duplicate links (tracking parameters stripped) and keeps the original message.
+- **Watchlists:** a CSV of companies becomes a watchlist; a licensed Tracxn API can be plugged in.
+
+---
+
+## Tailoring without making things up
+
+Applyflow is retrieval first, generation second.
+
+1. **Retrieve.** A local lexical ranker scores every confirmed project and sentence in your library against the job description. This works with no API key and no model.
+2. **Generate (optional).** If you point it at a local model (Ollama), it proposes rewrites of the retrieved sentences. Each proposal carries citations back to its source facts and lands as a draft you approve.
+3. **Check.** Numbers, skills and citations in a rewrite are validated against the sources; anything that doesn't match is flagged. Generated wording never becomes a fact in your library.
+
+Coverage of the job description is measured on the resume you actually chose. It is not an "ATS score" and makes no hiring promise.
+
+---
+
+## Form assistant
+
+<table>
+<tr>
+  <td width="60%"><img src="docs/images/form-assistant.png" alt="Practice application form filled by the assistant: name, email, phone, LinkedIn, GitHub, university and notice period filled; 'Why this company?' and the accuracy checkbox left for review"></td>
+  <td valign="top">
+    <strong>A Chrome extension that fills, and stops there</strong><br><br>
+    Pair it with one prepared application and it fills the employer's form from that application's frozen profile, answers and PDF.<br><br>
+    It handles native selects, React Select and Workday-style dropdowns, open shadow roots and same-origin frames, then reads every value back. Fields you already filled are kept. Anything it can't answer for sure, like <em>Why this company?</em> or a declaration checkbox, is left for you.<br><br>
+    It never submits. Try it without an employer on <code>/form-demo</code>.
+  </td>
+</tr>
+</table>
+
+Install: open **Application autofill**, download the extension, load it unpacked in `chrome://extensions`, create a pairing token under **Connections**, and pick the application in the popup. Details and coverage: [docs/FORM_SUPPORT.md](docs/FORM_SUPPORT.md).
+
+---
+
+## Quick start
+
+**Node.js 22.13 or newer**, Python 3, and Tectonic + Poppler for PDFs (`brew install tectonic poppler` on macOS).
 
 ```sh
 npm ci
 npm run package:extension
 npm run setup:local
-npm run db:generate  # only after changing db/schema.ts; the initial migration is included
 npm run build
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_amazing_prodigy.sql
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local \
+  --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_amazing_prodigy.sql
 npm run dev:full
 ```
 
-Apply a migration only once to the local database. Existing databases need only pending migrations. `dev:full` starts the local compiler and application; the application prints its URL. To choose a port, start `npm run compiler` and `npm run dev -- --port 5178` separately.
+`dev:full` starts the LaTeX compiler and the app and prints its URL. Local development signs you in as a mock user on loopback; never expose it publicly. The migration only needs to run once.
 
-On macOS, install PDF tools with `brew install tectonic poppler`. On Linux, install Tectonic and your distribution's Poppler utilities. The first Tectonic compilation may download its standard TeX packages. Documents compile locally with untrusted mode enabled; the app never sends resumes to a third-party compilation service by default.
+The repo ships with a **sample profile** (`lib/master-profile.ts`) and **sample project catalogue** (`data/project-catalog.json`). Replace them, or drop your own resume onto the desk, to make it yours.
 
-Local development simulates a signed-in user on loopback. Production uses Sites authentication. Never expose the local preview as a public authentication service.
+Optional settings (Gmail, Telegram, Tracxn, WhatsApp bridge, Ollama) are in [`.env.example`](.env.example) and [docs/CONNECTIONS.md](docs/CONNECTIONS.md).
 
-## What works
+---
 
-- **Universal intake:** automatic interpretation of links, job text, PDF/DOCX/text/JSON background and role/contact CSVs. A pasted URL can prepare immediately. Missing page details open a compact review in the same object. Background setup is drop/read → confirm facts; new users supply their own identity.
-- **Source desk:** searchable, draggable connectors, custom named import/link sources, movable objects, pointer-drawn arrows and click-to-connect alternatives. Arrangement and link state persist; failures stay with the affected source. A routed wire does not claim account authentication. Company feeds, channel exports, public GitHub metadata and configured mail/bot/Tracxn adapters use the existing backend.
-- **CSV mail drafts:** maps roles, companies, recipients, descriptions and URLs; editable preview, selection, per-row failures, real resume snapshots and downloadable draft CSV. Missing job descriptions remain explicitly absent. Preparation does not send a message.
-- **Leads:** a ranked inbox with persistent search, eligibility questions, canonical-link deduplication, original messages, source attribution, publication/first-seen dates and already-tracked/dismissed views. Import WhatsApp/Telegram/email posts, CSV, JSON, JSONL or JobSpy exports.
-- **Company feeds:** direct Greenhouse, Lever and Ashby discovery with visible source health and conservative closed-listing handling. Tracxn CSV builds a company watchlist; a licensed API adapter is configurable.
-- **Application tracker:** list/drag board, custom interview stages, deadlines, follow-ups, original JDs, evidence-bearing timeline events and resume-version downloads. Preparing/exporting/filling does not mark a website submission as Applied.
-- **Replies:** Gmail polling, pasted messages and authenticated relays feed a review queue. Ambiguous messages can be linked to the correct role, and status suggestions require review. Sending remains an explicit action in the application's email tab, with the existing delivery-receipt and duplicate-send protections.
-- **Evidence-backed tailoring:** the full project/profile library plus attributed contribution documents; unverified documents are excluded. Local lexical retrieval ranks projects and selects relevant source sentences. Optional local-model rewrites show citations and require review. Missing skills remain visible.
-- **Resume studio:** drag projects directly onto the page, insert between projects, reorder content/sections, add with touch controls, remove/undo, and recover local layout drafts. Two single-column formats; LaTeX export and verified one-page PDF compilation.
-- **PDF verification:** actual page count, selectable text/application email and SHA-256. Compilation tries 10, 9.5 and 9 pt and rejects overflow. Rendered output was visually inspected.
-- **Form assistant:** a downloadable Chrome extension paired to a chosen application. The frozen profile, structured education/employment, resume wording and PDF travel together. Exact/contextual answers, input validity and read-back, native controls, exact ARIA dropdowns, open shadow roots and same-origin frames. Existing values stay unchanged; conflicting/unknown questions and inaccessible controls need review. Wrong/stale resume packs are rejected and differing existing uploads are flagged.
-- **Private connections:** scoped extension and inbox tokens, server-side account secrets, revocation, credential-free workspace JSON export and optimistic conflict protection for evidence/resume saves.
+## How it works
 
+| Part | What it is |
+| --- | --- |
+| App | React (vinext / Next-style routes) on **Cloudflare Workers**, data in **D1** through Drizzle |
+| Tailoring | `lib/domain.mjs` ranking and selection; optional Ollama drafts with citation, number and skill checks |
+| Resumes | `lib/resume.mjs` builds LaTeX; `scripts/latex-server.mjs` compiles it with Tectonic in untrusted mode, on loopback, behind a token, one job at a time |
+| Extension | Manifest V3 in `extension/`: adapters for custom controls, read-back after every fill, no auto-submit |
+| Inbox | Gmail polling, pasted mail and an authenticated relay feed a review queue |
+| Secrets | Account keys stay on the server; extension and inbox tokens are scoped and revocable; workspace export contains no credentials |
 
-## Research and verification
+Workers can't run TeX, so a hosted deployment exports `.tex` and uses a separately hosted compiler (`LATEX_COMPILER_URL` + `LATEX_COMPILER_TOKEN`) for verified PDFs. Resumes are never sent to a third-party compile service.
 
-[Feature-by-feature research](docs/FEATURE_RESEARCH.md) maps existing products/repos, positive reviews, complaints, implementation decisions and tests. The original 62-source register is preserved in `docs/research/`. [Validation results](docs/VALIDATION.md) distinguish tested behavior from account-dependent integrations.
-
-## Resume matching and factual limits
-
-Tailoring works without an LLM key. Retrieval ranks verified source facts and chooses relevant existing sentences; optional Ollama proposals are separate, reviewable drafts. Citation/number/known-skill validation is a guardrail rather than proof of semantic truth. Generated wording does not become a fact in the library.
-
-JD coverage is checked against the actual selected resume content. It is not a universal ATS score or a hiring probability. Single-column structure, standard headings and selectable text help compatibility, but no score or format guarantees hiring.
-
-Application snapshots retain frozen profile/structured-history values, wording, layout, PDF hash and up to 10 previous versions. Later profile changes do not rewrite them. Concurrent resume/evidence changes return a conflict rather than silently overwriting a newer version.
-
-## Install and connect the form assistant
-
-1. Download the ZIP from **Application autofill**, unzip it, and load the folder in `chrome://extensions` with Developer mode enabled.
-2. Compile the application's PDF. Create a pairing token under **Connections → Local setup & extension pairing**.
-3. In the extension, connect the loopback workspace URL, select the application, and load its pack. An offline answer-pack import is also available.
-4. Preview/fill each form step, review exceptions, and submit on the website. You can then record the site's confirmation as a user-confirmed timeline receipt.
-
-Version 0.3 adds a background worker, delayed-dropdown and React Select handling, dynamic-field passes, field teaching, and a separate [DevTools-enabled package](public/applyflow-extension-devtools.zip) for controls requiring browser input. Fill reports persist after the popup closes. See [coverage, setup, tests and remaining work](docs/FORM_SUPPORT.md).
-
-A redirected host needs explicit confirmation. The extension does not promise every employer configuration, fill inaccessible controls, infer eligibility/consent, bypass verification, or autonomously submit arbitrary sites. `/form-demo` exercises the same filling code without contacting an employer.
-
-## Integration setup
-
-See [connection instructions](docs/CONNECTIONS.md) and `.env.example` for Gmail, Telegram, Tracxn, the inbound relay, extension pairing, optional JobSpy and local-model settings. A configured status means settings exist, not that a live account was verified. Gmail/Telegram/feed syncing is on demand, not a hosted background scheduler. A ChatGPT plugin connection does not automatically give this app account credentials.
-
-Personal WhatsApp groups and followed channels can connect through a local linked device: run `npm run dev:full`, open `/whatsapp`, scan the QR and choose sources. The local bridge checks the most recent 100 messages per selected source from the last seven days every minute. This uses an unofficial WhatsApp Web library and requires Chrome and a running local bridge; it does not run on the hosted Site. Text imports, the Business webhook and authenticated relay ingestion remain available. See [setup and limitations](docs/CONNECTIONS.md#personal-whatsapp-groups-and-channels). Tracxn live data needs the licensed account's API contract. Outlook is not a native connector; a separately configured generic email relay can forward replies.
-
-## Hosted versus local PDF compilation
-
-Cloudflare Workers cannot start a TeX process. The hosted site can export `.tex` and offer browser printing immediately. Verified LaTeX PDF compilation requires a reachable compiler service:
-
-```text
-LATEX_COMPILER_URL=https://your-compiler.example/compile
-LATEX_COMPILER_TOKEN=<random secret of at least 24 characters>
-```
-
-The same token is required on the compiler process. `scripts/latex-server.mjs` binds to loopback by default and supports a health endpoint, token authentication, untrusted Tectonic compilation, bounded child processes and one concurrent operation. It also provides document text extraction and native DNS resolution for local background/job imports. Uploads are limited to 600 KB; scanned PDFs need a text export. If deploying it separately, put it behind HTTPS and retain authentication. Local `setup:local` creates a random token and points the app at `127.0.0.1:4317`; the token is never printed or committed.
-
-## Validation
+### Tests
 
 ```sh
-npm test
+npm test          # node --test, no network
 npm run typecheck
 npm run build
 ```
 
-The current surface checks are `scripts/check-desk-ui.mjs` and `scripts/check-intake-api.mjs`. The older two-step/visibility script names forward to the current desk check. Additional checks are `scripts/check-career-api.mjs`, `scripts/check-career-ui.mjs`, `scripts/check-form-accuracy.mjs` and `scripts/check-extension-runtime.mjs` (browser scripts need Playwright/Chrome). `scripts/check-resume-drop.mjs` verifies direct page drops and touch fallback. Set `APPLYFLOW_TEST_URL` to a local preview. Checks remove their own fixture IDs and restore desk configuration; no applications or email are sent. `scripts/check-compiler.mjs` validates a real local compilation and writes a sample under `output/pdf/`.
+Browser checks (`scripts/check-*.mjs`, `scripts/e2e-browser.mjs`) need Playwright and a running preview (`APPLYFLOW_TEST_URL`). They clean up their own fixtures and never send mail or submit forms. What is tested versus what depends on a live account is listed in [docs/VALIDATION.md](docs/VALIDATION.md).
 
-Personal database files, local secrets, output PDFs, QA screenshots and build output are ignored by Git. Production D1 migrations are applied by the Sites deployment workflow.
+---
+
+## Rules and decisions
+
+Applyflow was built by directing coding agents, and the rules they followed are part of the project:
+
+- [`RULES.md`](RULES.md): the decision record, covering requirements, the application lifecycle, form-filling algorithms and every later change with its reason.
+- [`data/application-standing-preferences.md`](data/application-standing-preferences.md): standing instructions for running applications (fill but don't submit, fresher roles only, how emails are written, and so on).
+- [`AGENTS.md`](AGENTS.md): the short brief every agent reads first.
+
+Personal details in these files are replaced with placeholders such as `<university>` and `<email>`.
+
+Research behind the design: [feature research](docs/FEATURE_RESEARCH.md), [design research](docs/DESIGN_RESEARCH_2026.md), [UI notes](docs/UI_DESIGN.md).
+
+## Status
+
+A working personal tool, being shaped into a general app. Gmail, Telegram, WhatsApp and Tracxn need your own accounts; "configured" means settings exist, not that a live account was verified.

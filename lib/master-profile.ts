@@ -62,10 +62,10 @@ export const masterProfile: Profile = {
     }
   ],
   "achievements": [
-    "Sample achievement."
+    "Finalist, Example University hackathon (2025): built a campus lost-and-found app in 24 hours."
   ],
   "leadership": [
-    "Sample leadership role."
+    "Lead, Example University coding club: ran weekly workshops for 40+ students."
   ],
   "source": "Sample profile (replace with your own)"
 };
